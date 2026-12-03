@@ -2,7 +2,7 @@
 
 A Model Context Protocol (MCP) server that exposes the powerful [Immanuel Python astrology library](https://github.com/theriftlab/immanuel-python) as a set of tools accessible to MCP-compatible clients like Claude Desktop.
 
-**v0.12.3 · 23 tools · 686 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+**v0.13.0 · 23 tools · 710 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
 
 ## Features
 
@@ -67,8 +67,8 @@ Every chart-generating tool accepts a per-call `house_system` override and retur
 - Python 3.10 or higher
 - [uv](https://docs.astral.sh/uv/) package manager
 
-> **Run this server in its own environment.** It requires immanuel 1.8
-> (1.6 since v0.9.0, 1.7 since v0.11.0, 1.8 since v0.12.0), which depends on `pysweph`. `pysweph` and `pyswisseph`
+> **Run this server in its own environment.** It requires immanuel 1.9
+> (1.6 since v0.9.0, 1.7 since v0.11.0, 1.8 since v0.12.0, 1.9 since v0.13.0), which depends on `pysweph`. `pysweph` and `pyswisseph`
 > (required by kerykeion below 6, and by `kerykeion[swiss]`) install the same
 > `swisseph` module, so only one can be present, and with `pysweph` installed
 > kerykeion silently returns `house = None` for some planets. Never co-install
@@ -290,6 +290,14 @@ The response says what happened: `applied_settings.house_system` is `null` with 
 - **Returns.** The return instant is found from the natal Sun or Moon, so it inherits the uncertainty: up to ~12 hours either way for `"unknown"` (the warning cites the day's Moon span for lunar returns), and about as much as the birth time is off for `"approximate"`. Return charts are cast at the computed instant without houses or angles.
 - **Progressions.** The progressed angles are omitted; for `"unknown"` the progressed Moon can be ~7° off, so its timing can be ~7 months out.
 
+#### Aspects (v0.13.0)
+
+immanuel 1.9 calculates astro.com's eleven aspects by default: conjunction, opposition, square, trine, sextile, quincunx, quintile, biquintile, semisextile, semisquare and sesquisquare (1.8 had the first six). The Ascendant, MC, Vertex, nodes and Parts now form every aspect, not only conjunctions. Within one chart the Descendant, IC and South Nodes have no aspects (they only mirror the Ascendant, MC and North Node), and the angles don't aspect each other, nor do the nodes. Against another chart (transits, synastry, return and progressed cross aspects) the Descendant, IC and South Nodes keep their aspects: "transit Neptune square natal IC" is listed.
+
+- **A full chart lists each of its own aspects once**, under the faster (active) object: `aspects[Moon][Sun]`, not also `aspects[Sun][Moon]`. To find every aspect of one object, look in its own entry and in the other objects' entries for it. Charts built against another chart always listed each pair once, with that chart's object first.
+- **Applying and separating (`movement`)** for transits, returns and progressions hold the natal chart still, as astro.com does: only the transiting, return or progressed object's motion decides. Synastry lets both charts move. An aspect within `exact_orb` (0.3°) is "Exact".
+- Compact tools still list the five major aspects only.
+
 Invalid input is rejected rather than guessed at (v0.10.2): an unknown `aspect_priority` (valid: `tight`, `moderate`, `loose`, `all`), a `progression_date_time` before birth, and an unknown timezone ("Unknown IANA timezone 'Mars/Olympus'"; tzdata is suggested only when no zone database is installed), and an unknown `time_status` (v0.11.0).
 
 ### `generate_natal_chart`
@@ -487,7 +495,7 @@ Calculates transiting planet aspects to a natal chart with intelligent paginatio
 - `transit_positions`: Named keys (`"Sun"` not `4000001`), consolidated position strings
 - `dignities`: Consolidated section (not scattered in each position)
 - `transit_to_natal_aspects`: Streamlined aspects with `planets` field (`"Venus → Chiron"`)
-- `applying` on each aspect (both transit-to-natal tools): `true` when the transiting object's present motion is closing the orb to the natal point, `false` when it is widening it. The natal point is fixed, so this follows from the transiting object alone. Prefer it to `movement`, which is immanuel's own label and is wrong for transits: it treats the faster of the two objects as the mover, and calls any retrograde one "Applicative" (on 2026-11-12, Saturn retrograde at 8°39' Aries backing away from a square to a natal Neptune at 9°58' Capricorn reads `movement: "Applicative"`, `applying: false`). A retrograde planet that has just passed exact is `applying: false` now and may return after it stations.
+- `applying` on each aspect (both transit-to-natal tools): `true` when the transiting object's present motion is closing the orb to the natal point, `false` when it is widening it. The natal point is fixed, so this follows from the transiting object alone. Since v0.13.0 the full tool's `movement` agrees with it, except within `exact_orb` (0.3°), where `movement` says "Exact". Before, `movement` treated the faster of the two objects as the mover and called any retrograde one "Applicative" (on 2026-11-12, Saturn retrograde at 8°39' Aries backing away from a square to a natal Neptune at 9°58' Capricorn read `movement: "Applicative"`, `applying: false`). A retrograde planet that has just passed exact is `applying: false` now and may return after it stations.
 - `natal_house` on each transit position (both tools): the house of the natal chart the transiting object falls in. `house` is a house of the transit moment's own chart, cast for the transit location, and says nothing about the natal chart. `null` when the natal chart is untimed.
 - `aspect_summary`: Counts for tight/moderate/loose/total aspects
 - `pagination`: Current page, total pages, next page instructions
@@ -546,7 +554,7 @@ Modifies the session-level chart configuration. **This changes the settings for 
 #### Common Settings:
 - **House Systems**: accepted as the numeric code (`108`, `"108"`), the constant name (`PLACIDUS`, `WHOLE_SIGN`, `EQUAL`) or the display name (`"Placidus"`, `"Equal House"`). Every value shown by `list_available_settings` is a valid input; invalid ones return an error listing all valid values as `CODE — CONSTANT_NAME — Display Name`
 - **Objects**: comma-separated object names or codes, replacing the whole list (e.g., "SUN,MOON,MERCURY,VENUS,MARS,JUPITER,SATURN,URANUS,NEPTUNE,PLUTO,CHIRON,TRUE_NORTH_NODE" or "4000001,4000002"). Names are immanuel's constant names in any case. Anything else is accepted only if the Swiss Ephemeris resolves it: an asteroid's official number whose ephemeris file you have installed (`433`), or a fixed-star name. The bundled ephemeris has no star catalogue (`sefstars.txt`), so in practice star names are rejected. Unknown values return an error listing the valid names and leave the session unchanged
-- **Aspects**: comma-separated aspect names or angles from 0 to 180 (e.g., "CONJUNCTION,OPPOSITION,SQUARE,TRINE", "Semi-sextile" or "0,180,90,120"). Case, hyphens and spaces are ignored; `list_available_settings` shows every accepted name under `aspects.available`
+- **Aspects**: comma-separated aspect names or angles from 0 to 180 (e.g., "CONJUNCTION,OPPOSITION,SQUARE,TRINE", "Semi-sextile" or "0,180,90,120"). Case, hyphens and spaces are ignored. The order is a priority: when two aspects' orbs overlap, the earlier one is reported; `list_available_settings` shows every accepted name under `aspects.available`
 - **Orbs**: `default_orb`, `exact_orb`, `chart_shape_orb` (numeric values)
 - **Locale**: `pt_BR`, `es_ES` or `de_DE` translate sign, object and aspect names; `en_US` (or a reset) means English. Anything else is rejected. No OS locale is needed. Interpretive text (aspect keywords and interpretations, lifecycle descriptions) stays English by design, so a localized response mixes translated chart data with English prose
 - **MC progression method**: `NAIBOD`, `SOLAR_ARC`, `DAILY_HOUSES`

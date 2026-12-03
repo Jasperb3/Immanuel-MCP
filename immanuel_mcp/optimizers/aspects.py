@@ -38,8 +38,8 @@ def build_optimized_aspects(aspects: List[Dict[str, Any]]) -> List[Dict[str, Any
         else:
             movement_str = str(movement)
 
-        # Prefer the true transit->natal direction when available;
-        # active/passive are speed-ordered and do not carry it.
+        # Prefer the true transit->natal direction when available; in
+        # synastry active/passive are speed-ordered and do not carry it.
         transiting = aspect.get('transiting_object')
         natal = aspect.get('natal_object')
         if transiting and natal:

@@ -144,6 +144,22 @@ def build_call_config(house_system: str = None) -> charts.Config:
     return call_config
 
 
+def cross_chart_config(config: charts.Config) -> charts.Config:
+    """
+    The Config for a chart built with aspects_to: a copy of `config` with
+    `unaspected_objects` cleared.
+
+    immanuel 1.9 denies the Desc, IC and South Nodes every aspect by default,
+    between charts as well as within one. Within a chart they only mirror the
+    Asc, MC and North Node; against another chart they are real contacts
+    (transit Neptune square natal IC). `unaspected_groups` only applies
+    within one chart, so it is left alone. The base charts keep `config`.
+    """
+    cross = config.copy()
+    cross.unaspected_objects = []
+    return cross
+
+
 # Retained for one release for callers of the pre-1.6 name.
 build_call_settings = build_call_config
 

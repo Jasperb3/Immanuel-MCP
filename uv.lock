@@ -138,21 +138,21 @@ wheels = [
 
 [[package]]
 name = "immanuel"
-version = "1.8.0"
+version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pysweph" },
     { name = "python-dateutil" },
     { name = "timezonefinder" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2f/75/be04cf7eeb8ef5d0d7a20d25f9f2221c4a006b03d98a0dd4afec36fffd40/immanuel-1.8.0.tar.gz", hash = "sha256:22fbfb41a5f5460b7854dde4f778f1797889deedb3f5f6e7414ad84a926a36f2", size = 11491501, upload-time = "2026-11-12T04:38:53.603Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/2e/4e1f301a44be19a61bce87ae8cb124976db6b0cc851ec1056130ed495ba6/immanuel-1.9.0.tar.gz", hash = "sha256:27f9a53d614ad5497e9b7746c8ec9c433815dd8aaaf73b0043041c97f9f869cd", size = 11498500, upload-time = "2026-12-03T03:14:20.887Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3b/44/b9c8a0c1a18ff00feb76c6978ad8b53b755168ff4179ce406e00ac08a740/immanuel-1.8.0-py3-none-any.whl", hash = "sha256:43319b072405232138c859193f556b0cfca9d24720d1a1582fdd840c7beee1e3", size = 11389787, upload-time = "2026-11-12T04:38:24.326Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/84/0b41b23868ea9b17bd076e4706e9de157e873192c04795771802835c0cd6/immanuel-1.9.0-py3-none-any.whl", hash = "sha256:3c41461b59f991f180fc8f44ec1a1dd46319808137cf86ad3dcaa4a26e1a8b18", size = 11394536, upload-time = "2026-12-03T03:14:14.35Z" },
 ]
 
 [[package]]
 name = "immanuel-mcp-server"
-version = "0.12.3"
+version = "0.13.0"
 source = { editable = "." }
 dependencies = [
     { name = "immanuel" },
@@ -167,7 +167,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "immanuel", specifier = ">=1.8.0,<1.9" },
+    { name = "immanuel", specifier = ">=1.9.0,<1.10" },
     { name = "mcp", extras = ["cli"] },
     { name = "tzdata", specifier = ">=2025.2" },
 ]

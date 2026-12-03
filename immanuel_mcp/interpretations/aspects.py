@@ -40,20 +40,30 @@ ASPECT_INTERPRETATIONS = {
         'nature': 'variable',
         'description': 'Requires adaptation and fine-tuning'
     },
-    'semi-sextile': {
+    'semisextile': {
         'keywords': ['subtle', 'growth', 'awareness'],
         'nature': 'minor',
         'description': 'Mild supportive influence requiring attention'
     },
-    'semi-square': {
+    'semisquare': {
         'keywords': ['irritation', 'minor friction', 'motivation'],
         'nature': 'minor challenging',
         'description': 'Minor tension that prompts small adjustments'
     },
-    'sesquiquadrate': {
+    'sesquisquare': {
         'keywords': ['agitation', 'restlessness', 'drive'],
         'nature': 'minor challenging',
         'description': 'Persistent tension requiring resolution'
+    },
+    'quintile': {
+        'keywords': ['talent', 'creativity', 'skill'],
+        'nature': 'minor harmonious',
+        'description': 'Creative gift that grows with practice'
+    },
+    'biquintile': {
+        'keywords': ['refinement', 'artistry', 'insight'],
+        'nature': 'minor harmonious',
+        'description': 'Subtle creative talent seeking expression'
     }
 }
 

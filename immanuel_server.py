@@ -21,6 +21,7 @@ from immanuel.const import chart as chart_const
 from immanuel.tools import convert
 from immanuel_mcp.serializers import CompactJSONSerializer, serialize_full_chart
 from immanuel_mcp.compat.polar import reported_house_system
+from immanuel_mcp.compat.aspects import SolarReturnAgainstNatal, TransitAgainstNatal
 from immanuel_mcp.compat.composite import CoherentComposite
 from immanuel_mcp.utils.call_context import reports_warnings
 
@@ -77,7 +78,7 @@ from immanuel_mcp.utils.subjects import (
     warn_on_untimed_derived_chart,
 )
 from immanuel_mcp.utils.datetimes import iso_timestamp, parse_datetime_value
-from immanuel_mcp.utils.settings import build_call_config, build_applied_settings
+from immanuel_mcp.utils.settings import build_call_config, build_applied_settings, cross_chart_config
 from immanuel_mcp.optimizers.positions import build_optimized_transit_positions
 from immanuel_mcp.optimizers.dignities import build_dignities_section
 from immanuel_mcp.optimizers.aspects import build_optimized_aspects
@@ -582,9 +583,9 @@ def generate_solar_return_chart(
         # Return-to-natal aspects (the chart's own internal aspects stay
         # under 'aspects'; the two lists are never merged)
         if include_natal_aspects:
-            cross_chart = charts.SolarReturn(
+            cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
@@ -755,9 +756,9 @@ def generate_compact_solar_return_chart(
 
         # Return-to-natal aspects (major objects/aspects, priority-filtered)
         if include_natal_aspects:
-            cross_chart = charts.SolarReturn(
+            cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
@@ -886,7 +887,7 @@ def generate_progressed_chart(
         if include_natal_aspects:
             cross_chart = charts.Progressed(
                 subject, progression_date_time,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
@@ -1027,7 +1028,7 @@ def generate_compact_progressed_chart(
         if include_natal_aspects:
             cross_chart = charts.Progressed(
                 subject, progression_date_time,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
@@ -1318,7 +1319,7 @@ def generate_synastry_aspects(
         partner_chart = charts.Natal(partner_subject, config=call_config)
 
         # Create native chart with aspects to partner
-        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=call_config)
+        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=cross_chart_config(call_config))
 
         # Extract and return aspects
         chart_data = serialize_full_chart(native_chart)
@@ -1407,7 +1408,7 @@ def generate_compact_synastry_aspects(
         partner_chart = charts.Natal(partner_subject, config=call_config)
 
         # Create native chart with aspects to partner
-        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=call_config)
+        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=cross_chart_config(call_config))
 
         # Serialize the entire chart using compact serializer to get filtered aspects
         compact_chart_data = json.loads(json.dumps(native_chart, cls=CompactJSONSerializer))
@@ -1622,7 +1623,7 @@ def generate_transit_to_natal(
 
         # Generate transit chart with aspects to natal
         logger.debug(f"[TRANSIT-FULL] Generating transit chart with aspects to natal")
-        transit_chart = charts.Natal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
 
         # Serialize both charts
         logger.debug(f"[TRANSIT-FULL] Serializing natal chart with ToJSON")
@@ -1682,10 +1683,11 @@ def generate_transit_to_natal(
                 object_names[obj_data['index']] = obj_data['name']
 
         # Add object1 and object2 fields to each aspect, plus the direction.
-        # active/passive are speed-ordered by immanuel and say nothing about
-        # which chart each object belongs to; from_index/to_index (captured
-        # from the nested aspect structure) do: from = transiting object,
-        # to = natal object.
+        # The transit chart holds the natal chart still (TransitAgainstNatal),
+        # so active is the transiting object here, but from_index/to_index
+        # (captured from the nested aspect structure) are what carry the
+        # direction for every aspects_to chart: from = transiting object,
+        # to = natal object. In synastry active/passive are speed-ordered.
         for aspect in filtered_aspects:
             if isinstance(aspect, dict):
                 active_id = aspect.get('active')
@@ -1876,7 +1878,7 @@ def generate_compact_transit_to_natal(
         natal_chart = charts.Natal(natal_subject, config=call_config)
 
         # Generate transit chart with aspects to natal
-        transit_chart = charts.Natal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
 
         # Serialize transit chart using compact serializer
         transit_data = json.loads(json.dumps(transit_chart, cls=CompactJSONSerializer))
@@ -1889,8 +1891,9 @@ def generate_compact_transit_to_natal(
             if isinstance(aspect, dict):
                 aspect['transiting_object'] = aspect.pop('from_object', None)
                 aspect['natal_object'] = aspect.pop('to_object', None)
-        # immanuel's own movement can't be trusted across charts; say whether
-        # the transiting object is closing on the fixed natal point.
+        # Say whether the transiting object is closing on the fixed natal
+        # point. Since the natal chart is held still, immanuel's movement
+        # agrees with it outside exact_orb, where movement says Exact.
         annotate_transit_aspects(aspects, transit_chart, natal_chart)
         # 'house' on a transit position is a house of the transit moment;
         # 'natal_house' is the natal house the position falls in.

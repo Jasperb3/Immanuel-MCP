@@ -97,6 +97,24 @@ def test_different_planet_pairs_have_different_keywords():
         print(f"    {pair_key}: {keywords}")
 
 
+def test_every_default_aspect_has_its_own_interpretation():
+    """immanuel 1.9 calculates eleven aspects by default. Each needs an
+    entry keyed by its English name: the minors were keyed 'semi-sextile',
+    'semi-square' and 'sesquiquadrate', which never matched immanuel's
+    'Semisextile', 'Semisquare' and 'Sesquisquare', so they fell through to
+    the placeholder keywords."""
+    from immanuel import charts
+    from immanuel.const import names
+    from immanuel_mcp.interpretations.aspects import (
+        ASPECT_INTERPRETATIONS, get_context_aware_interpretation)
+
+    for angle in charts.Config().aspects:
+        name = names.ASPECTS[angle]
+        assert name.lower() in ASPECT_INTERPRETATIONS, name
+        interp = get_context_aware_interpretation("Mars", "Venus", name)
+        assert interp["keywords"] != ['energy', 'connection', 'influence'], name
+
+
 if __name__ == "__main__":
     print("Testing context-aware aspect interpretations...")
     test_sun_mars_conjunction_keywords()

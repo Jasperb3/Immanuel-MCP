@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
+Requires immanuel 1.9 ("Aspect Parity"), which changes which aspects are
+calculated and how applying/separating is decided, to match astro.com.
+Positions, houses, lifecycle events, calendars and polar fallbacks are
+unchanged: a 29-case snapshot of every tool differs from 0.12.3 only in its
+aspects.
+
+### Changed
+- **Eleven aspects by default** (immanuel 1.9): conjunction, opposition,
+  square, trine, sextile and quincunx as before, plus quintile, biquintile,
+  semisextile, semisquare and sesquisquare. The Ascendant, MC, Vertex,
+  nodes and Parts now form every aspect, not only conjunctions. Within one
+  chart the Descendant, IC and South Nodes have no aspects, and the angles
+  and the nodes don't aspect each other. A full natal chart goes from about
+  25 aspects to about 60. Compact tools still list the five majors.
+- **Full charts list each of their own aspects once**, under the active
+  object, rather than under both objects. With 1.9's aspects the doubled
+  list took a full natal chart from 68k to 109k characters and the return
+  and progressed charts to about 127k, past what Claude Desktop accepts.
+  They are now 75k (natal) and 95–96k (returns, progressed). Charts built
+  against another chart (`aspects` in synastry, `natal_cross_aspects`,
+  transit-to-natal) already listed each pair once and are unchanged.
+- **Applying/separating holds the natal chart still** for transits, solar
+  and lunar return cross aspects and progressed cross aspects, as astro.com
+  does: only the moving chart's object decides. immanuel 1.9 does this
+  itself only for its `Transits` and `Progressed` classes; `Transits` can
+  only cast the present moment, so the server's transit and return charts
+  use `compat/aspects.py`. The full transit-to-natal tool's `movement` now
+  agrees with `applying` outside the 0.3° exact orb (the 2026-11-12 Saturn
+  square natal Neptune example below now reads "Separative"). Synastry
+  still lets both charts move.
+- `configure_immanuel_settings` aspects: the list order is now a priority
+  when two aspects' orbs overlap (immanuel 1.9). `reset_immanuel_settings`
+  restores the eleven.
+
+### Fixed
+- **The Descendant, IC and South Nodes keep their aspects between charts.**
+  immanuel 1.9 drops them from every aspect, between charts too; transit
+  Neptune square natal IC, and every South Node transit, would have
+  vanished. Every chart built against another chart clears that list
+  (`cross_chart_config()`); single charts keep 1.9's default.
+- **Minor-aspect interpretations never matched.** They were keyed
+  `semi-sextile`, `semi-square` and `sesquiquadrate` against immanuel's
+  `Semisextile`, `Semisquare` and `Sesquisquare`, so those aspects got
+  placeholder keywords ("energy, connection, influence"). Renamed, and the
+  quintile and biquintile added.
+
 ### Added
 - **`applying` on transit-to-natal aspects** (`generate_transit_to_natal`,
   `generate_compact_transit_to_natal`). `true` when the transiting object's
@@ -17,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retrograde one "Applicative". For a 1988-03-14 06:20 Leeds chart on
   2026-11-12, transiting Saturn (8°39' Aries, retrograde) square natal
   Neptune (9°58' Capricorn) read `movement: "Applicative"` while backing
-  away; it now also reads `applying: false`. `movement` is unchanged.
+  away; it now reads `applying: false` (and, see Changed, `movement:
+  "Separative"`).
 - **`natal_house` on transit positions** (both tools): the natal house a
   transiting object falls in. The existing `house` is a house of the transit
   moment's own chart (the same Saturn reads `house: 2`, `natal_house: 1`).
