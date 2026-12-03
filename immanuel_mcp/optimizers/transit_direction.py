@@ -1,10 +1,12 @@
 """Direction and natal house of a transit.
 
-immanuel's `movement` on a cross-chart aspect is unreliable for transits: it
-takes whichever object is faster as "active" (a natal Moon outruns transiting
-Neptune) and calls any retrograde active object applicative. In a transit the
-natal point is fixed, so only the transiting object's motion matters: the
-aspect is applying when that motion is closing the orb.
+In a transit the natal point is fixed, so only the transiting object's motion
+matters: the aspect is applying when that motion is closing the orb. Since
+immanuel 1.9 the transit chart holds the natal chart still
+(`compat/aspects.TransitAgainstNatal`), so immanuel's `movement` agrees,
+except within `exact_orb`, where it says Exact. Before, it took the faster
+object as "active" (a natal Moon outran transiting Neptune) and called any
+retrograde active object applicative, which is why `applying` exists.
 """
 
 from typing import Any, Dict, List, Optional

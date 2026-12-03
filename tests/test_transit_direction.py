@@ -3,14 +3,16 @@
 Transit-to-natal aspects say whether they are applying, and transit positions
 say which natal house they fall in.
 
-immanuel's own `movement` on a cross-chart aspect can't be trusted for
-transits: it picks the "active" object by speed (so a natal Moon can be
-"active" against transiting Neptune) and calls any retrograde active object
-applicative. On 2026-11-12 it reports transiting Saturn (8°39' Aries,
-retrograde) square natal Neptune (9°58' Capricorn) as Applicative, though
-Saturn is backing away from the exact degree. The natal point is fixed, so
-the direction follows from the transiting object alone: `applying` is true
-when its motion is closing the orb.
+Before immanuel 1.9, its own `movement` on a cross-chart aspect couldn't be
+trusted for transits: it picked the "active" object by speed (so a natal Moon
+could be "active" against transiting Neptune) and called any retrograde
+active object applicative. On 2026-11-12 it reported transiting Saturn (8°39'
+Aries, retrograde) square natal Neptune (9°58' Capricorn) as Applicative,
+though Saturn is backing away from the exact degree. The natal point is fixed,
+so the direction follows from the transiting object alone: `applying` is true
+when its motion is closing the orb. Since 1.9 the transit chart holds the
+natal chart still (tests/test_frozen_target_aspects.py), and `movement`
+agrees with `applying` outside exact_orb.
 
 The `house` on a transit position is a house of the transit moment's own
 chart. `natal_house` is the house of the natal chart the position falls in.
@@ -136,6 +138,6 @@ def test_full_aspects_carry_applying_and_keep_movement():
     assert aspects and all(isinstance(a["applying"], bool) for a in aspects)
     saturn = _aspect(result, "Saturn", "Neptune")
     assert saturn["applying"] is False
-    assert saturn["movement"] == "Applicative"     # immanuel's own label, left as it was
+    assert saturn["movement"] == "Separative"      # was Applicative before the natal chart was held still
     assert result["transit_positions"]["Saturn"]["natal_house"] == 1
     assert result["transit_positions"]["Saturn"]["house"] == 2

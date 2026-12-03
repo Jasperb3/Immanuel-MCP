@@ -21,6 +21,7 @@ from immanuel.const import chart as chart_const
 from immanuel.tools import convert
 from immanuel_mcp.serializers import CompactJSONSerializer, serialize_full_chart
 from immanuel_mcp.compat.polar import reported_house_system
+from immanuel_mcp.compat.aspects import SolarReturnAgainstNatal, TransitAgainstNatal
 from immanuel_mcp.compat.composite import CoherentComposite
 from immanuel_mcp.utils.call_context import reports_warnings
 
@@ -582,7 +583,7 @@ def generate_solar_return_chart(
         # Return-to-natal aspects (the chart's own internal aspects stay
         # under 'aspects'; the two lists are never merged)
         if include_natal_aspects:
-            cross_chart = charts.SolarReturn(
+            cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
                 aspects_to=natal_chart, config=call_config
             )
@@ -755,7 +756,7 @@ def generate_compact_solar_return_chart(
 
         # Return-to-natal aspects (major objects/aspects, priority-filtered)
         if include_natal_aspects:
-            cross_chart = charts.SolarReturn(
+            cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
                 aspects_to=natal_chart, config=call_config
             )
@@ -1622,7 +1623,7 @@ def generate_transit_to_natal(
 
         # Generate transit chart with aspects to natal
         logger.debug(f"[TRANSIT-FULL] Generating transit chart with aspects to natal")
-        transit_chart = charts.Natal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=call_config)
 
         # Serialize both charts
         logger.debug(f"[TRANSIT-FULL] Serializing natal chart with ToJSON")
@@ -1682,10 +1683,11 @@ def generate_transit_to_natal(
                 object_names[obj_data['index']] = obj_data['name']
 
         # Add object1 and object2 fields to each aspect, plus the direction.
-        # active/passive are speed-ordered by immanuel and say nothing about
-        # which chart each object belongs to; from_index/to_index (captured
-        # from the nested aspect structure) do: from = transiting object,
-        # to = natal object.
+        # The transit chart holds the natal chart still (TransitAgainstNatal),
+        # so active is the transiting object here, but from_index/to_index
+        # (captured from the nested aspect structure) are what carry the
+        # direction for every aspects_to chart: from = transiting object,
+        # to = natal object. In synastry active/passive are speed-ordered.
         for aspect in filtered_aspects:
             if isinstance(aspect, dict):
                 active_id = aspect.get('active')
@@ -1876,7 +1878,7 @@ def generate_compact_transit_to_natal(
         natal_chart = charts.Natal(natal_subject, config=call_config)
 
         # Generate transit chart with aspects to natal
-        transit_chart = charts.Natal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=call_config)
 
         # Serialize transit chart using compact serializer
         transit_data = json.loads(json.dumps(transit_chart, cls=CompactJSONSerializer))
@@ -1889,8 +1891,9 @@ def generate_compact_transit_to_natal(
             if isinstance(aspect, dict):
                 aspect['transiting_object'] = aspect.pop('from_object', None)
                 aspect['natal_object'] = aspect.pop('to_object', None)
-        # immanuel's own movement can't be trusted across charts; say whether
-        # the transiting object is closing on the fixed natal point.
+        # Say whether the transiting object is closing on the fixed natal
+        # point. Since the natal chart is held still, immanuel's movement
+        # agrees with it outside exact_orb, where movement says Exact.
         annotate_transit_aspects(aspects, transit_chart, natal_chart)
         # 'house' on a transit position is a house of the transit moment;
         # 'natal_house' is the natal house the position falls in.

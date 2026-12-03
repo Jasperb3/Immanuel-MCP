@@ -20,6 +20,7 @@ from typing import Any, Dict
 from immanuel import charts
 from immanuel.const import chart as chart_const
 from immanuel.tools import date as date_tools
+from ..compat.aspects import TransitAgainstNatal
 from ..serializers import CompactJSONSerializer, serialize_full_chart
 
 from ..app import mcp
@@ -323,7 +324,7 @@ def generate_lunar_return_chart(
         # Return-to-natal aspects (the chart's own internal aspects stay
         # under 'aspects'; the two lists are never merged)
         if include_natal_aspects:
-            cross_chart = charts.Natal(
+            cross_chart = TransitAgainstNatal(
                 return_subject, aspects_to=natal_chart, config=call_config)
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
@@ -515,7 +516,7 @@ def generate_compact_lunar_return_chart(
 
         # Return-to-natal aspects (major objects/aspects, priority-filtered)
         if include_natal_aspects:
-            cross_chart = charts.Natal(
+            cross_chart = TransitAgainstNatal(
                 return_subject, aspects_to=natal_chart, config=call_config)
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
