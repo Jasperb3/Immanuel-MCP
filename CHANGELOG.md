@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-03
+
+Findings from a Claude Desktop test run of 0.13.0.
+
+### Added
+- **`applying` on `natal_cross_aspects`** (solar return, lunar return and
+  progressed, full and compact), as on transit-to-natal: `true` when the
+  return or progressed object's motion is closing the orb to the fixed
+  natal point. Full entries also keep `movement`, which agrees with it
+  outside the 0.3° exact orb.
+
+### Fixed
+- **Compact orbs are absolute.** Compact tools gave immanuel's signed
+  deviation (-5.34) where the full tools and every cross-aspect list gave
+  5.34. The sign only said which side of exact the aspect was on, not
+  whether it applies; `applying` and `movement` say that.
+- **`aspect_priority="all"` pagination** said `current_page: null,
+  total_pages: 3` although every aspect was on the one page. It now says
+  page 1 of 1 with no more aspects.
+- **The full lunar return's `type`** said "Natal" (it is cast as a natal
+  chart for the return moment). It now says "Lunar Return".
+
+### Notes
+- A first `generate_progressed_chart` call failed with "Device ... did not
+  respond within 140s" and succeeded on retry. The tool takes 0.22 s cold
+  and 0.07 s warm under the Windows interpreter Claude Desktop launches, so
+  the delay was in the device bridge, not the server (README,
+  Troubleshooting).
+
 ## [0.13.0] - 2026-12-03
 
 Requires immanuel 1.9 ("Aspect Parity"), which changes which aspects are
