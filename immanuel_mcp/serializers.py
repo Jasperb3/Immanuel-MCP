@@ -68,7 +68,7 @@ class CompactJSONSerializer(ToJSON):
         - Major aspects only: Conjunction, Opposition, Square, Trine, Sextile
 
     Aspects Excluded:
-        - Minor aspects (e.g., semi-sextile, quincunx, sesquiquadrate)
+        - Minor aspects (e.g., semisextile, quincunx, sesquisquare)
         - Aspect patterns
 
     Data Included:
