@@ -16,6 +16,7 @@ from ..interpretations.aspects import (
     normalize_aspects_to_list,
 )
 from ..utils.errors import validate_aspect_priority
+from .transit_direction import applying_by_pair
 from ..pagination.helpers import (
     build_aspect_summary,
     classify_all_aspects,
@@ -34,7 +35,9 @@ def _movement_label(aspect: Dict[str, Any]) -> Any:
 
 def build_full_cross_aspects(
     cross_chart_data: Dict[str, Any],
-    source_key: str
+    source_key: str,
+    *,
+    cross_chart,
 ) -> List[Dict[str, Any]]:
     """
     Build the natal_cross_aspects list from a ToJSON-serialized aspects_to
@@ -46,7 +49,10 @@ def build_full_cross_aspects(
                           built with aspects_to=natal
         source_key: label for the predictive side, e.g. 'progressed_object'
                     or 'return_object' (the other side is 'natal_object')
+        cross_chart: the chart cross_chart_data was serialized from, for
+                     `applying` (see transit_direction.applying_by_pair)
     """
+    applying = applying_by_pair(cross_chart)
     object_names = {
         obj["index"]: obj.get("name")
         for obj in cross_chart_data.get("objects", {}).values()
@@ -67,6 +73,7 @@ def build_full_cross_aspects(
             "type": aspect.get("type"),
             "orb": round(get_actual_orb(aspect), 2),
             "movement": _movement_label(aspect),
+            "applying": applying[(aspect["active"], aspect["passive"])],
             "priority": classify_aspect_priority(aspect),
         })
     return entries
@@ -75,7 +82,9 @@ def build_full_cross_aspects(
 def build_compact_cross_aspects(
     cross_chart_data: Dict[str, Any],
     source_key: str,
-    aspect_priority: str = "tight"
+    aspect_priority: str = "tight",
+    *,
+    cross_chart,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """
     Build (natal_cross_aspects, natal_cross_aspect_summary) from a
@@ -86,6 +95,7 @@ def build_compact_cross_aspects(
     An unknown aspect_priority is rejected, as on transit-to-natal.
     """
     validate_aspect_priority(aspect_priority)
+    applying = applying_by_pair(cross_chart)
 
     all_aspects = cross_chart_data.get("aspects", [])
     tight, moderate, loose = classify_all_aspects(all_aspects)
@@ -98,6 +108,7 @@ def build_compact_cross_aspects(
             "natal_object": aspect.get("to_object"),
             "type": aspect.get("type"),
             "orb": round(get_actual_orb(aspect), 2),
+            "applying": applying[(aspect["active"], aspect["passive"])],
             "priority": classify_aspect_priority(aspect),
         }
         interp = get_context_aware_interpretation(*english_aspect_terms(aspect))
