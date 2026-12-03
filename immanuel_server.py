@@ -589,7 +589,7 @@ def generate_solar_return_chart(
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
-                cross_data, "return_object")
+                cross_data, "return_object", cross_chart=cross_chart)
         else:
             result["natal_cross_aspects"] = None
 
@@ -762,7 +762,7 @@ def generate_compact_solar_return_chart(
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
-                cross_data, "return_object", aspect_priority)
+                cross_data, "return_object", aspect_priority, cross_chart=cross_chart)
             result["natal_cross_aspects"] = cross_aspects
             result["natal_cross_aspect_summary"] = cross_summary
         else:
@@ -891,7 +891,7 @@ def generate_progressed_chart(
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
-                cross_data, "progressed_object")
+                cross_data, "progressed_object", cross_chart=cross_chart)
         else:
             result["natal_cross_aspects"] = None
 
@@ -1032,7 +1032,7 @@ def generate_compact_progressed_chart(
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
-                cross_data, "progressed_object", aspect_priority)
+                cross_data, "progressed_object", aspect_priority, cross_chart=cross_chart)
             result["natal_cross_aspects"] = cross_aspects
             result["natal_cross_aspect_summary"] = cross_summary
         else:

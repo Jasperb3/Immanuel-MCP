@@ -158,8 +158,11 @@ def build_pagination_object(
         "tight": 1,
         "moderate": 2,
         "loose": 3,
-        "all": None
     }
+
+    if current_priority == "all":
+        # Every tier is on this one page.
+        return {"current_page": 1, "total_pages": 1, "has_more_aspects": False}
 
     current_page = priority_pages.get(current_priority)
     total_pages = sum([has_tight, has_moderate, has_loose])

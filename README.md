@@ -2,7 +2,7 @@
 
 A Model Context Protocol (MCP) server that exposes the powerful [Immanuel Python astrology library](https://github.com/theriftlab/immanuel-python) as a set of tools accessible to MCP-compatible clients like Claude Desktop.
 
-**v0.13.0 · 23 tools · 710 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+**v0.13.1 · 23 tools · 722 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
 
 ## Features
 
@@ -297,6 +297,7 @@ immanuel 1.9 calculates astro.com's eleven aspects by default: conjunction, oppo
 - **A full chart lists each of its own aspects once**, under the faster (active) object: `aspects[Moon][Sun]`, not also `aspects[Sun][Moon]`. To find every aspect of one object, look in its own entry and in the other objects' entries for it. Charts built against another chart always listed each pair once, with that chart's object first.
 - **Applying and separating (`movement`)** for transits, returns and progressions hold the natal chart still, as astro.com does: only the transiting, return or progressed object's motion decides. Synastry lets both charts move. An aspect within `exact_orb` (0.3°) is "Exact".
 - Compact tools still list the five major aspects only.
+- **`orb` is always the absolute deviation from exact** (since v0.13.1; compact tools gave a signed value before). Whether an aspect is applying comes from `applying` or `movement`, not from a sign.
 
 Invalid input is rejected rather than guessed at (v0.10.2): an unknown `aspect_priority` (valid: `tight`, `moderate`, `loose`, `all`), a `progression_date_time` before birth, and an unknown timezone ("Unknown IANA timezone 'Mars/Olympus'"; tzdata is suggested only when no zone database is installed), and an unknown `time_status` (v0.11.0).
 
@@ -346,7 +347,7 @@ Calculates a solar return chart for a specific year.
 - `latitude`: Birth location latitude
 - `longitude`: Birth location longitude
 - `return_year`: Year for the solar return
-- `include_natal_aspects`: Include return-planet-to-natal aspects under `natal_cross_aspects` (default: true). Each entry carries explicit `return_object`/`natal_object` keys.
+- `include_natal_aspects`: Include return-planet-to-natal aspects under `natal_cross_aspects` (default: true). Each entry carries explicit `return_object`/`natal_object` keys, an absolute `orb`, and `applying` (since v0.13.1, `true` when the return object's motion is closing the orb to the fixed natal point; on every return and progressed tool, full and compact).
 - `return_latitude` / `return_longitude`: Optional coordinates to relocate the return chart to where the person is at the return moment (the astrological convention). The return *moment* is unchanged; only houses/angles move. The response echoes `return_location: {latitude, longitude, relocated}`.
 
 Both solar return tools report the return moment in `solar_return_info.return_date` (v0.10.2), in the birth timezone, e.g. `"2026-05-15T05:04:25+01:00"` for a 1990-05-15 London chart.
@@ -488,7 +489,7 @@ Calculates transiting planet aspects to a natal chart with intelligent paginatio
 - **Tight** (0-2° orb, default): Most critical transits only (~4 KB)
 - **Moderate** (2-5° orb): Secondary priority, building/waning influence
 - **Loose** (5-8° orb): Background influences, subtle themes
-- **All**: Every aspect (auto-adjusts to "tight" when lifecycle events are enabled, to stay under MCP size limits)
+- **All**: Every aspect on one page (`pagination` reports page 1 of 1 since v0.13.1); auto-adjusts to "tight" when lifecycle events are enabled, to stay under MCP size limits
 
 **Optimized Response Structure:**
 - `natal_summary`: Simplified Sun/Moon/Rising (no redundant date_time)
@@ -630,7 +631,7 @@ This server is **tropical-zodiac only** (the underlying immanuel settings expose
 #### Slow first call after restarting Claude Desktop
 Measured on Windows (v0.10.1) with Desktop's exact launch command (`uv.exe --directory … run python immanuel_server.py`) and a stdio client: the server answers `initialize` in 1.3–2.4 s, and the first `generate_compact_transit_to_natal` with lifecycle events takes 0.06–0.07 s. That holds with nothing changed and right after `uv sync --reinstall-package immanuel`. (`initialize` takes about 3 s right after a `git pull` that changes `pyproject.toml`, while `uv run` rebuilds the project.)
 
-So a first call that times out after a (re)connect is not this server. The 60 s timeouts seen on 2026-11-08 came from the remote bridge (cloud to device) or Desktop's reconnect, which also launches every configured server. Retry the call. If it's consistently slow, run `uv run python immanuel_server.py` by hand to check the startup time.
+So a first call that times out after a (re)connect is not this server. The same goes for `Device '<name>' did not respond within 140s` (seen once on `generate_progressed_chart` on 2026-12-03, fine on retry): with v0.13.0 that tool takes 0.22 s cold and 0.07 s warm under the Windows interpreter, for a ~106k-character response. The 60 s timeouts seen on 2026-11-08 came from the remote bridge (cloud to device) or Desktop's reconnect, which also launches every configured server. Retry the call. If it's consistently slow, run `uv run python immanuel_server.py` by hand to check the startup time.
 
 #### Chart generation errors
 - **Date format**: Use "YYYY-MM-DD HH:MM:SS" (24-hour time)

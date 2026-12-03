@@ -32,6 +32,21 @@ def transit_applying(transit_longitude: float, transit_speed: float,
     return _orb(transit_longitude + step, natal_longitude, angle) < now
 
 
+def applying_by_pair(chart) -> Dict[tuple, bool]:
+    """`applying` for every aspect of a chart built against a natal chart
+    that it holds still (transits, returns, progressions), keyed by
+    (active, passive) index. The active object is the moving one; the natal
+    longitude is the active longitude plus the aspect's signed distance."""
+    result = {}
+    for inner in chart.aspects.values():
+        for aspect in inner.values():
+            moving = chart.objects[aspect.active]
+            natal_longitude = (moving.longitude.raw + aspect.distance.raw) % 360.0
+            result[(aspect.active, aspect.passive)] = transit_applying(
+                moving.longitude.raw, moving.speed, natal_longitude, aspect.aspect)
+    return result
+
+
 def natal_house_of(longitude: float, cusps: List[float]) -> Optional[int]:
     """Number (1-12) of the house whose cusp-to-next-cusp arc holds
     `longitude`, given the twelve cusp longitudes in house order."""

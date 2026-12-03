@@ -318,8 +318,10 @@ def generate_lunar_return_chart(
             return_date_value = iso_timestamp(return_moment)
         lunar_return_chart = charts.Natal(return_subject, config=call_config)
 
-        # Serialize to JSON
+        # Serialize to JSON. The return is cast as a Natal chart for the
+        # return moment, so immanuel's own type says "Natal".
         result = serialize_full_chart(lunar_return_chart)
+        result["type"] = "Lunar Return"
 
         # Return-to-natal aspects (the chart's own internal aspects stay
         # under 'aspects'; the two lists are never merged)
@@ -328,7 +330,7 @@ def generate_lunar_return_chart(
                 return_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
-                cross_data, "return_object")
+                cross_data, "return_object", cross_chart=cross_chart)
         else:
             result["natal_cross_aspects"] = None
 
@@ -520,7 +522,7 @@ def generate_compact_lunar_return_chart(
                 return_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
-                cross_data, "return_object", aspect_priority)
+                cross_data, "return_object", aspect_priority, cross_chart=cross_chart)
             result["natal_cross_aspects"] = cross_aspects
             result["natal_cross_aspect_summary"] = cross_summary
         else:
