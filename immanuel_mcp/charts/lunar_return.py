@@ -318,8 +318,10 @@ def generate_lunar_return_chart(
             return_date_value = iso_timestamp(return_moment)
         lunar_return_chart = charts.Natal(return_subject, config=call_config)
 
-        # Serialize to JSON
+        # Serialize to JSON. The return is cast as a Natal chart for the
+        # return moment, so immanuel's own type says "Natal".
         result = serialize_full_chart(lunar_return_chart)
+        result["type"] = "Lunar Return"
 
         # Return-to-natal aspects (the chart's own internal aspects stay
         # under 'aspects'; the two lists are never merged)
