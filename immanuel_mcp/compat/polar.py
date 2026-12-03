@@ -43,10 +43,10 @@ from ..utils.errors import PolarHouseError
 logger = logging.getLogger(__name__)
 
 # The immanuel releases whose sweph.py this was checked against. The pin is
-# immanuel>=1.8.0,<1.9 (1.8 wraps the two house calls in try/except swe.Error
-# but keeps their arguments); widen this only after re-reading
-# angles_houses_vertex.
-SUPPORTED = ("1.8.",)
+# immanuel>=1.9.0,<1.10 (1.8 wraps the two house calls in try/except swe.Error
+# but keeps their arguments; 1.9 leaves them unchanged); widen this only after
+# re-reading angles_houses_vertex.
+SUPPORTED = ("1.9.",)
 POLAR_MESSAGE = "polar circle"
 PORPHYRY = b"O"
 _HSYS_POSITION = 3  # houses_ex2(jd, lat, lon, hsys) / houses_armc_ex2(armc, lat, eps, hsys)

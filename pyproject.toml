@@ -17,7 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp[cli]",
-    "immanuel>=1.8.0,<1.9",
+    "immanuel>=1.9.0,<1.10",
     "tzdata>=2025.2",
 ]
 
