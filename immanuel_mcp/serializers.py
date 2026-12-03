@@ -28,8 +28,16 @@ def serialize_full_chart(chart) -> Dict[str, Any]:
 
     house_system names the system the cusps actually use: "Porphyrius" for a
     chart inside a polar circle that fell back (reported_house_system).
+
+    A chart's own aspects are listed once, under the active object.
+    immanuel lists each under both objects, which with 1.9's eleven default
+    aspects took the return and progressed charts past what Claude Desktop
+    accepts. aspects_to charts already list each pair once (own object
+    first) and are left alone.
     """
     chart_json = json.loads(json.dumps(chart, cls=ToJSON))
+    if getattr(chart, "_aspects_to", None) is None and KEY_ASPECTS in chart_json:
+        chart_json[KEY_ASPECTS] = _aspects_once(chart_json[KEY_ASPECTS])
     if "house_system" in chart_json:
         # Inside a polar circle the cusps are Porphyry, whatever was asked for
         chart_json["house_system"] = reported_house_system(chart)
@@ -39,6 +47,18 @@ def serialize_full_chart(chart) -> Dict[str, Any]:
         if getattr(chart, "_aspects_to", None) is not None:
             chart_json["aspect_patterns"] = None
     return chart_json
+
+
+def _aspects_once(aspects: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep aspects[from][to] only where `from` is the aspect's active
+    object, dropping objects left with none."""
+    once = {}
+    for from_key, inner in aspects.items():
+        kept = {to_key: aspect for to_key, aspect in inner.items()
+                if str(aspect.get("active")) == str(from_key)}
+        if kept:
+            once[from_key] = kept
+    return once
 
 
 # immanuel's default object list. A customised list is kept whole in compact output.
