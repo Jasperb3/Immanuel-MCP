@@ -2,7 +2,7 @@
 
 A Model Context Protocol (MCP) server that exposes the powerful [Immanuel Python astrology library](https://github.com/theriftlab/immanuel-python) as a set of tools accessible to MCP-compatible clients like Claude Desktop.
 
-**v0.13.1 · 23 tools · 722 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+**v0.13.2 · 23 tools · 724 tests passing · tropical zodiac, structured data only** (see [Scope and Division of Labour](#scope-and-division-of-labour)). See [`CHANGELOG.md`](CHANGELOG.md) for release history.
 
 ## Features
 
@@ -297,6 +297,16 @@ immanuel 1.9 calculates astro.com's eleven aspects by default: conjunction, oppo
 - **A full chart lists each of its own aspects once**, under the faster (active) object: `aspects[Moon][Sun]`, not also `aspects[Sun][Moon]`. To find every aspect of one object, look in its own entry and in the other objects' entries for it. Charts built against another chart always listed each pair once, with that chart's object first.
 - **Applying and separating (`movement`)** for transits, returns and progressions hold the natal chart still, as astro.com does: only the transiting, return or progressed object's motion decides. Synastry lets both charts move. An aspect within `exact_orb` (0.3°) is "Exact".
 - Compact tools still list the five major aspects only.
+- **`movement` and `applying`** come together wherever either appears (transit-to-natal and `natal_cross_aspects`, full and compact; compact since v0.13.2):
+
+  | `movement` | `applying` | Meaning |
+  |---|---|---|
+  | Applicative | `true` | closing on exact |
+  | Separative | `false` | moving away from exact |
+  | Exact | `true` | within 0.3° and still closing: perfecting |
+  | Exact | `false` | within 0.3° and just past exact |
+
+  `movement` is immanuel's label (translated with the locale); `applying` is always a boolean.
 - **`orb` is always the absolute deviation from exact** (since v0.13.1; compact tools gave a signed value before). Whether an aspect is applying comes from `applying` or `movement`, not from a sign.
 
 Invalid input is rejected rather than guessed at (v0.10.2): an unknown `aspect_priority` (valid: `tight`, `moderate`, `loose`, `all`), a `progression_date_time` before birth, and an unknown timezone ("Unknown IANA timezone 'Mars/Olympus'"; tzdata is suggested only when no zone database is installed), and an unknown `time_status` (v0.11.0).
@@ -496,7 +506,7 @@ Calculates transiting planet aspects to a natal chart with intelligent paginatio
 - `transit_positions`: Named keys (`"Sun"` not `4000001`), consolidated position strings
 - `dignities`: Consolidated section (not scattered in each position)
 - `transit_to_natal_aspects`: Streamlined aspects with `planets` field (`"Venus → Chiron"`)
-- `applying` on each aspect (both transit-to-natal tools): `true` when the transiting object's present motion is closing the orb to the natal point, `false` when it is widening it. The natal point is fixed, so this follows from the transiting object alone. Since v0.13.0 the full tool's `movement` agrees with it, except within `exact_orb` (0.3°), where `movement` says "Exact". Before, `movement` treated the faster of the two objects as the mover and called any retrograde one "Applicative" (on 2026-11-12, Saturn retrograde at 8°39' Aries backing away from a square to a natal Neptune at 9°58' Capricorn read `movement: "Applicative"`, `applying: false`). A retrograde planet that has just passed exact is `applying: false` now and may return after it stations.
+- `applying` on each aspect (both transit-to-natal tools): `true` when the transiting object's present motion is closing the orb to the natal point, `false` when it is widening it. The natal point is fixed, so this follows from the transiting object alone. Since v0.13.0 the full tool's `movement` agrees with it, except within `exact_orb` (0.3°), where `movement` says "Exact"; since v0.13.2 the compact tool carries `movement` too (see the table under Aspects). Before, `movement` treated the faster of the two objects as the mover and called any retrograde one "Applicative" (on 2026-11-12, Saturn retrograde at 8°39' Aries backing away from a square to a natal Neptune at 9°58' Capricorn read `movement: "Applicative"`, `applying: false`). A retrograde planet that has just passed exact is `applying: false` now and may return after it stations.
 - `natal_house` on each transit position (both tools): the house of the natal chart the transiting object falls in. `house` is a house of the transit moment's own chart, cast for the transit location, and says nothing about the natal chart. `null` when the natal chart is untimed.
 - `aspect_summary`: Counts for tight/moderate/loose/total aspects
 - `pagination`: Current page, total pages, next page instructions
