@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-03
+
+### Added
+- **`movement` on compact `natal_cross_aspects`** (solar return, lunar
+  return, progressed) **and compact transit-to-natal aspects**, as on the
+  full tools. They had `applying` only, so an Exact aspect couldn't be told
+  apart from the rest.
+
+### Documented
+- Within the 0.3° exact orb `movement` is "Exact" while `applying` stays a
+  boolean: `true` while the aspect is still perfecting, `false` just past
+  exact. README, Aspects, has a table of the four combinations.
+
 ## [0.13.1] - 2026-12-03
 
 Findings from a Claude Desktop test run of 0.13.0.

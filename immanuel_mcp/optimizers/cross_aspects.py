@@ -16,7 +16,7 @@ from ..interpretations.aspects import (
     normalize_aspects_to_list,
 )
 from ..utils.errors import validate_aspect_priority
-from .transit_direction import applying_by_pair
+from .transit_direction import applying_by_pair, movement_by_pair
 from ..pagination.helpers import (
     build_aspect_summary,
     classify_all_aspects,
@@ -96,6 +96,7 @@ def build_compact_cross_aspects(
     """
     validate_aspect_priority(aspect_priority)
     applying = applying_by_pair(cross_chart)
+    movements = movement_by_pair(cross_chart)
 
     all_aspects = cross_chart_data.get("aspects", [])
     tight, moderate, loose = classify_all_aspects(all_aspects)
@@ -108,6 +109,7 @@ def build_compact_cross_aspects(
             "natal_object": aspect.get("to_object"),
             "type": aspect.get("type"),
             "orb": round(get_actual_orb(aspect), 2),
+            "movement": movements[(aspect["active"], aspect["passive"])],
             "applying": applying[(aspect["active"], aspect["passive"])],
             "priority": classify_aspect_priority(aspect),
         }
