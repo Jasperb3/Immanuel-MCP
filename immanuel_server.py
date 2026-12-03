@@ -78,7 +78,7 @@ from immanuel_mcp.utils.subjects import (
     warn_on_untimed_derived_chart,
 )
 from immanuel_mcp.utils.datetimes import iso_timestamp, parse_datetime_value
-from immanuel_mcp.utils.settings import build_call_config, build_applied_settings
+from immanuel_mcp.utils.settings import build_call_config, build_applied_settings, cross_chart_config
 from immanuel_mcp.optimizers.positions import build_optimized_transit_positions
 from immanuel_mcp.optimizers.dignities import build_dignities_section
 from immanuel_mcp.optimizers.aspects import build_optimized_aspects
@@ -585,7 +585,7 @@ def generate_solar_return_chart(
         if include_natal_aspects:
             cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
@@ -758,7 +758,7 @@ def generate_compact_solar_return_chart(
         if include_natal_aspects:
             cross_chart = SolarReturnAgainstNatal(
                 return_subject, return_year,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
@@ -887,7 +887,7 @@ def generate_progressed_chart(
         if include_natal_aspects:
             cross_chart = charts.Progressed(
                 subject, progression_date_time,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
@@ -1028,7 +1028,7 @@ def generate_compact_progressed_chart(
         if include_natal_aspects:
             cross_chart = charts.Progressed(
                 subject, progression_date_time,
-                aspects_to=natal_chart, config=call_config
+                aspects_to=natal_chart, config=cross_chart_config(call_config)
             )
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
@@ -1319,7 +1319,7 @@ def generate_synastry_aspects(
         partner_chart = charts.Natal(partner_subject, config=call_config)
 
         # Create native chart with aspects to partner
-        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=call_config)
+        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=cross_chart_config(call_config))
 
         # Extract and return aspects
         chart_data = serialize_full_chart(native_chart)
@@ -1408,7 +1408,7 @@ def generate_compact_synastry_aspects(
         partner_chart = charts.Natal(partner_subject, config=call_config)
 
         # Create native chart with aspects to partner
-        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=call_config)
+        native_chart = charts.Natal(native_subject, aspects_to=partner_chart, config=cross_chart_config(call_config))
 
         # Serialize the entire chart using compact serializer to get filtered aspects
         compact_chart_data = json.loads(json.dumps(native_chart, cls=CompactJSONSerializer))
@@ -1623,7 +1623,7 @@ def generate_transit_to_natal(
 
         # Generate transit chart with aspects to natal
         logger.debug(f"[TRANSIT-FULL] Generating transit chart with aspects to natal")
-        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
 
         # Serialize both charts
         logger.debug(f"[TRANSIT-FULL] Serializing natal chart with ToJSON")
@@ -1878,7 +1878,7 @@ def generate_compact_transit_to_natal(
         natal_chart = charts.Natal(natal_subject, config=call_config)
 
         # Generate transit chart with aspects to natal
-        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=call_config)
+        transit_chart = TransitAgainstNatal(transit_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
 
         # Serialize transit chart using compact serializer
         transit_data = json.loads(json.dumps(transit_chart, cls=CompactJSONSerializer))

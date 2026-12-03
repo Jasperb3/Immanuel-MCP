@@ -32,7 +32,7 @@ from ..utils.subjects import create_subject, warn_on_untimed_derived_chart
 from ..utils.errors import (
     handle_chart_error, reject_pole, validate_aspect_priority, validate_inputs,
     validate_time_status)
-from ..utils.settings import build_call_config, build_applied_settings
+from ..utils.settings import build_call_config, build_applied_settings, cross_chart_config
 from ..utils.search import crossed_by, find_return_jd
 from ..optimizers.cross_aspects import (
     build_full_cross_aspects,
@@ -325,7 +325,7 @@ def generate_lunar_return_chart(
         # under 'aspects'; the two lists are never merged)
         if include_natal_aspects:
             cross_chart = TransitAgainstNatal(
-                return_subject, aspects_to=natal_chart, config=call_config)
+                return_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
             cross_data = serialize_full_chart(cross_chart)
             result["natal_cross_aspects"] = build_full_cross_aspects(
                 cross_data, "return_object")
@@ -517,7 +517,7 @@ def generate_compact_lunar_return_chart(
         # Return-to-natal aspects (major objects/aspects, priority-filtered)
         if include_natal_aspects:
             cross_chart = TransitAgainstNatal(
-                return_subject, aspects_to=natal_chart, config=call_config)
+                return_subject, aspects_to=natal_chart, config=cross_chart_config(call_config))
             cross_data = json.loads(json.dumps(cross_chart, cls=CompactJSONSerializer))
             cross_aspects, cross_summary = build_compact_cross_aspects(
                 cross_data, "return_object", aspect_priority)
