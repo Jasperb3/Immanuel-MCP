@@ -18,7 +18,7 @@ This is an MCP (Model Context Protocol) server that exposes the Immanuel Python 
   - `immanuel_server.py` - Original single-file server (maintained for compatibility)
   - `python -m immanuel_mcp` - New modular package entry point
 - **Architecture**: FastMCP-based server with 23 astrology tools (8 chart types in full/compact pairs, 2 summary tools, 2 forecast-calendar tools, 3 configuration tools). A single shared FastMCP instance lives in `immanuel_mcp/app.py`; both entry points register the identical tool set against it.
-- **Per-call settings (v0.6.0)**: every chart tool accepts `house_system` for that call only (a fresh `charts.Config` built by `build_call_config`, session Config untouched; helper in `immanuel_mcp/utils/settings.py`), and chart responses echo `applied_settings` (`{house_system, source: "per-call" | "session-global"}`) plus `status: "success" | "error"`. Progressed/solar-return/lunar-return tools expose `include_natal_aspects` (cross aspects under `natal_cross_aspects` with `progressed_object`/`return_object`/`natal_object` keys; helper in `immanuel_mcp/optimizers/cross_aspects.py`), and the return tools accept `return_latitude`/`return_longitude` for relocation (return instant preserved). Requires `immanuel>=1.8.0,<1.9` (v0.12.0).
+- **Per-call settings (v0.6.0)**: every chart tool accepts `house_system` for that call only (a fresh `charts.Config` built by `build_call_config`, session Config untouched; helper in `immanuel_mcp/utils/settings.py`), and chart responses echo `applied_settings` (`{house_system, source: "per-call" | "session-global"}`) plus `status: "success" | "error"`. Progressed/solar-return/lunar-return tools expose `include_natal_aspects` (cross aspects under `natal_cross_aspects` with `progressed_object`/`return_object`/`natal_object` keys; helper in `immanuel_mcp/optimizers/cross_aspects.py`), and the return tools accept `return_latitude`/`return_longitude` for relocation (return instant preserved). Requires `immanuel>=1.9.0,<1.10` (v0.13.0).
 - **Session Config (v0.9.0)**: immanuel 1.6 has no settings singleton. `utils/settings.py` owns one mutable `charts.Config` for the session; charts take it via `config=` and freeze a snapshot at construction, so sharing it is safe. **Reach it only through `get_session_config()`**: `reset_global_settings()` rebinds `_session_config` to a copy of the startup Config, so a module holding its own reference would keep the stale object and silently ignore every reset (a test greps for this). `applied_settings` reads the session Config, not the Config a chart was built with, so it cannot detect that bug on its own.
 - **Serialized chart keys**: index ToJSON output with `KEY_OBJECTS`/`KEY_HOUSES`/`KEY_ASPECTS` from `immanuel_mcp/constants.py`, never `immanuel.const.data.OBJECTS` etc. Those became ints in 1.6 while the serialized keys stayed strings, so the lookups miss silently and compact charts come back empty.
 - **Package Structure**:
@@ -75,7 +75,7 @@ This is an MCP (Model Context Protocol) server that exposes the Immanuel Python 
 - **Core**: `mcp[cli]` (MCP server framework), `immanuel` (astrology calculations)
 - **Custom**: `immanuel_mcp/serializers.py` (streamlined chart output for LLM optimization). This is a runtime dependency of the package, not a script — it briefly lived in the gitignored `scripts/` directory, which made a clean checkout unimportable.
 - **Python**: Requires Python 3.10+
-- **Version pin**: `immanuel>=1.8.0,<1.9` (pulls in `pysweph`; v0.12.0, 1.7 in v0.11.0, 1.6 before). `pysweph` and `pyswisseph` install the same `swisseph` module, so this server must never share a venv with kerykeion <6 (or `kerykeion[swiss]`); the kerykeion MCP server lives in its own directory and venv. See `docs/IMMANUEL_UPGRADE_NOTES.md`.
+- **Version pin**: `immanuel>=1.9.0,<1.10` (pulls in `pysweph`; v0.13.0, 1.8 in v0.12.0, 1.7 in v0.11.0, 1.6 before). `pysweph` and `pyswisseph` install the same `swisseph` module, so this server must never share a venv with kerykeion <6 (or `kerykeion[swiss]`); the kerykeion MCP server lives in its own directory and venv. See `docs/IMMANUEL_UPGRADE_NOTES.md`.
 - **Package Manager**: Uses `uv` for dependency management
 
 ## Development Commands
@@ -133,7 +133,7 @@ These need no birth data — they read the ephemeris directly and build no chart
 **Timezone echo (v0.8.1):** both transit-to-natal tools report the timezone the chart was actually built in, not the raw parameter. `Subject.timezone` holds only what the caller passed and stays `None` for an inferred zone, so use `effective_timezone()` in `immanuel_mcp/utils/subjects.py` (it reads the resolved `date_time.tzinfo`) rather than the attribute when echoing a timezone in any new tool.
 
 ### Transit direction and natal house
-Both transit-to-natal tools add `applying` to each aspect and `natal_house` to each transit position (`immanuel_mcp/optimizers/transit_direction.py`). `applying` is computed from the transiting object's signed speed against the fixed natal longitude; immanuel's `movement` is left in the full output but is not reliable across charts (it picks the faster object as "active" and treats any retrograde active object as applicative). `house` on a transit position is the transit chart's own house; `natal_house` uses the natal cusps and is `None` for an untimed natal chart.
+Both transit-to-natal tools add `applying` to each aspect and `natal_house` to each transit position (`immanuel_mcp/optimizers/transit_direction.py`). `applying` is computed from the transiting object's signed speed against the fixed natal longitude. Since v0.13.0 the transit chart holds the natal chart still (`TransitAgainstNatal`, see "Aspects (v0.13.0)" below), so immanuel's `movement` agrees with it except within `exact_orb` (0.3°), where `movement` says "Exact". Before, `movement` picked the faster object as "active" and treated any retrograde active object as applicative; `applying` stays because it is a documented output field. `house` on a transit position is the transit chart's own house; `natal_house` uses the natal cusps and is `None` for an untimed natal chart.
 
 ### Transit-to-Natal Pagination System
 
@@ -156,8 +156,11 @@ are inclusive at their upper edge (an aspect at exactly 2.0° is "tight").
 - `pagination`: Current page, total pages, has_more_aspects, next_page, navigation instructions
 - Each aspect carries `transiting_object`/`natal_object` and a direction-aware
   `planets` label ("transit Saturn → natal Sun"). Compact synastry aspects
-  carry `native_object`/`partner_object`. Immanuel's `active`/`passive` are
-  speed-ordered and do NOT indicate which chart an object belongs to.
+  carry `native_object`/`partner_object`. Read the direction from the
+  nested keys (`from_index`/`to_index`), never `active`/`passive`: in
+  synastry those are speed-ordered and say nothing about which chart an
+  object belongs to (in transit and return charts `active` is now the
+  moving chart's object, but don't rely on that).
 
 **Default Behavior:**
 Without specifying `aspect_priority`, the endpoint returns only tight aspects (0-2° orb), ensuring the response stays well under MCP limits while providing the most astrologically significant transits.
@@ -254,11 +257,12 @@ Lifecycle events are available in:
 **Claude Desktop Integration:**
 The lifecycle events are automatically included in all supported chart responses, providing Claude with rich context about the person's life stage. For example, when someone asks "What are my transits today?", Claude can naturally incorporate lifecycle context like "You're currently in your Saturn Return—one of the most significant astrological transits of your life!"
 
-**Response Sizes (typical):**
-- Tight: ~25 KB (2-10 aspects)
-- Moderate: ~33 KB (10-20 aspects)
-- Loose: ~48 KB (20-50 aspects)
-- All: ~59 KB (exceeds MCP limit)
+**Response Sizes** (v0.13.0, compact-JSON characters, 1984-06-15 San Diego natal on 2026-12-03; with lifecycle / without):
+- Tight: ~24k / ~17k. Minor aspects have orbs of at most 3°, so they land in tight or moderate, never loose; tight grew most with immanuel 1.9
+- Moderate: ~18k / ~11k
+- Loose: ~16k / ~9k
+- All: ~29k without lifecycle (with lifecycle enabled "all" falls back to tight)
+- For comparison, full charts: natal ~75k, solar/lunar return and progressed ~95-96k, synastry ~84k. 82k is known to work in Claude Desktop and 122k known to fail.
 
 **Usage Example:**
 ```python
@@ -333,8 +337,8 @@ result = generate_lunar_return_chart(
 ```
 
 **Response Size:**
-- Full version: ~40 KB (complete chart data)
-- Compact version: ~18 KB (major objects and aspects only)
+- Full version: ~96k characters with `natal_cross_aspects` (v0.13.0)
+- Compact version: ~18k characters (major objects and aspects only)
 
 ### Configuration Tools
 - `configure_immanuel_settings` - Modify the session Config (house system, objects, aspects, locale, `default_orb`/`exact_orb`/`chart_shape_orb`, progression and orb-calculation methods). `objects` and `aspects` are validated (names via `immanuel.const.chart` / `immanuel.const.calc`; a non-constant object name must resolve as a fixed star through the ephemeris), and a rejected value leaves the session unchanged. Session-global; for one-off changes prefer the per-call `house_system` parameter on the chart tools. **House systems accept either the numeric code (`108` or `"108"`), the constant name (`PLACIDUS`) or the display name (`"Placidus"`)** — every value `list_available_settings` shows is a valid input
@@ -346,6 +350,13 @@ result = generate_lunar_return_chart(
 **Same-planet aspects (v0.10.0):** in a chart built against another chart, `active == passive` means the same planet in both charts (transit Saturn conjunct natal Saturn), not a self-aspect. Never filter them: they are the returns and major life transits. `normalize_aspects_to_list` no longer has a `filter_self_aspects` option.
 
 **Aspect patterns (v0.10.0, v0.12.0):** patterns use the planets and Chiron only (`PATTERN_OBJECTS` in `immanuel_mcp/constants.py`). Since immanuel 1.8 that is its own `Config.aspect_pattern_objects` setting (default Sun–Pluto, so Chiron would be lost): build every Config with `new_config()` (`utils/settings.py`), never a bare `charts.Config()`. Don't filter the pattern output yourself: vertices are clusters of conjunct objects with pooled aspects. Always serialize full charts with `serialize_full_chart()` (`immanuel_mcp/serializers.py`), never `json.loads(json.dumps(chart, cls=ToJSON))`: for charts built with `aspects_to` it sets `aspect_patterns` to `None` (1.8 skips the search there and reports empty lists, [#34](https://github.com/theriftlab/immanuel-python/issues/34)), and it names the polar fallback system.
+
+**Aspects (v0.13.0):** immanuel 1.9 calculates astro.com's eleven aspects by default, lets points and angles form every aspect, and denies the Desc, IC and South Nodes all aspects (`unaspected_objects`) and the angles and the nodes aspects to each other within one chart (`unaspected_groups`). Three rules follow:
+- **Charts built against a natal chart hold it still.** 1.9 freezes the target chart's speeds only for `charts.Transits` and `charts.Progressed`, and `Transits` can only cast the present moment. Build transit and solar/lunar return charts against a natal chart with `TransitAgainstNatal` / `SolarReturnAgainstNatal` (`immanuel_mcp/compat/aspects.py`), never `charts.Natal`/`charts.SolarReturn` with `aspects_to`, or a fast natal object decides whether a slow transit applies. Synastry stays `charts.Natal` (both charts move). The mixin replaces `Chart.set_aspects`; `tests/test_frozen_target_aspects.py` fails if upstream starts freezing other chart types or changes `aspect.synastry`'s signature.
+- **Every `aspects_to` chart uses `cross_chart_config(call_config)`** (`utils/settings.py`). 1.9's `unaspected_objects` check runs between charts too, so without it transit Neptune square natal IC and every South Node contact vanish. Base charts keep the call Config.
+- **Full charts list their own aspects once**, under the active object (`serialize_full_chart`). immanuel lists each under both objects; with eleven aspects that took the return and progressed charts past what Claude Desktop accepts. `aspects_to` charts already list each pair once and are left alone.
+
+Interpretations are keyed by immanuel's English aspect names lower-cased (`semisextile`, `sesquisquare`, not `semi-sextile`/`sesquiquadrate`); a test checks every default aspect has its own entry.
 
 **Polar charts (v0.10.2, v0.12.0):** immanuel 1.6/1.7 hard-coded Placidus for the Part of Fortune Ascendant and the diurnal check, and pysweph raises the Swiss Ephemeris "within polar circle, switched to Porphyry" warning as `swisseph.Error`, so every chart inside a polar circle failed. 1.8 uses Equal houses internally ([#32](https://github.com/theriftlab/immanuel-python/issues/32)) and raises `ValueError` only when the chart's own system is Placidus or Koch; Placidus is the default, so the shim stays, and now fires only for those two. `immanuel_mcp/compat/polar.py` (installed from `immanuel_mcp/__init__.py`) replaces the `swe` seen by `immanuel.tools.sweph` only, not the swisseph module, with a proxy whose `houses_ex2`/`houses_armc_ex2` retry that one error with Porphyry and record the fallback. It retries inside the call, so 1.8's own `except swe.Error` → `ValueError` never runs for them. It is version-guarded (`SUPPORTED`, now 1.8: same calls, now inside try/except) and raises on anything else; `tests/test_polar_charts.py` fails if immanuel changes the wrapped calls. **v0.10.5:** the full charts' top-level `house_system` (immanuel's own field) goes through `reported_house_system(chart)` in `compat/polar.py`, applied in `serialize_full_chart` and `get_chart_summary`: "Porphyrius", translated, when the call recorded a fallback and the chart's own subject is polar (re-checked per chart, since a polar natal and a return relocated out of the circle share one call). `build_applied_settings` reports a fallback only when the *requested* system's own code fell back. **v0.12.1:** the proxy also checks the returned cusp order (`cusps_reversed`). At some polar moments Regiomontanus, Campanus and Polich Page come back clockwise with the MC and IC swapped, which made immanuel raise `KeyError('index')` or scramble the houses; it now raises `PolarHouseError` (`utils/errors.py`), whose suggestion names Porphyry, Equal and Whole Sign. No fallback there: the Swiss Ephemeris doesn't refuse those systems.
 
@@ -467,7 +478,7 @@ The `configure_immanuel_settings` tool allows dynamic modification of astrology 
 1. Create a new `@mcp.tool()` decorated function
 2. Follow the existing pattern for parameter parsing
 3. Use `handle_chart_error()` for consistent error handling
-4. For full charts: Return `json.loads(json.dumps(chart, cls=ToJSON))`
+4. For full charts: Return `serialize_full_chart(chart)` (see Aspect patterns and Aspects below)
 5. For compact charts: Return `json.loads(json.dumps(chart, cls=CompactJSONSerializer))`
 
 ### Chart Output Options
