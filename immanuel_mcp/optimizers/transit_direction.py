@@ -24,7 +24,10 @@ def transit_applying(transit_longitude: float, transit_speed: float,
                      natal_longitude: float, angle: float) -> bool:
     """True when the transiting object's present motion is closing the orb of
     its aspect (of `angle` degrees) to a fixed natal point. An object exactly
-    on the aspect, or one standing still, is not applying."""
+    on the aspect, or one standing still, is not applying.
+
+    Within immanuel's exact_orb (0.3°), where `movement` says "Exact", this
+    still answers: true while the aspect is perfecting, false just past."""
     if not transit_speed:
         return False
     step = _STEP_DEGREES if transit_speed > 0 else -_STEP_DEGREES
@@ -47,6 +50,17 @@ def applying_by_pair(chart) -> Dict[tuple, bool]:
     return result
 
 
+def movement_by_pair(chart) -> Dict[tuple, str]:
+    """immanuel's movement label ("Applicative", "Separative" or "Exact",
+    translated with the locale) for every aspect of a chart built against a
+    natal chart it holds still, keyed by (active, passive) index."""
+    return {
+        (aspect.active, aspect.passive): aspect.movement.formatted
+        for inner in chart.aspects.values()
+        for aspect in inner.values()
+    }
+
+
 def natal_house_of(longitude: float, cusps: List[float]) -> Optional[int]:
     """Number (1-12) of the house whose cusp-to-next-cusp arc holds
     `longitude`, given the twelve cusp longitudes in house order."""
@@ -66,11 +80,15 @@ def _by_name(chart) -> Dict[str, Any]:
 def annotate_transit_aspects(aspects: List[Dict[str, Any]], transit_chart, natal_chart) -> None:
     """Add `applying` to each transit-to-natal aspect dict that names its
     `transiting_object` and `natal_object` and carries its angle (`angle` in
-    compact output, `aspect` in full output)."""
+    compact output, `aspect` in full output). Compact aspects, which carry
+    `active`/`passive` but no `movement`, get immanuel's `movement` too."""
     transiting, natal = _by_name(transit_chart), _by_name(natal_chart)
+    movements = movement_by_pair(transit_chart)
     for aspect in aspects:
         if not isinstance(aspect, dict):
             continue
+        if 'movement' not in aspect and (aspect.get('active'), aspect.get('passive')) in movements:
+            aspect['movement'] = movements[(aspect['active'], aspect['passive'])]
         t = transiting.get(aspect.get('transiting_object'))
         n = natal.get(aspect.get('natal_object'))
         angle = aspect.get('angle', aspect.get('aspect'))

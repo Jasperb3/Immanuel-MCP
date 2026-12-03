@@ -165,3 +165,50 @@ def test_lunar_return_cross_aspects_carry_applying(compact):
     moment = result["lunar_return_info"]["return_date"]
     moving = charts.Natal(charts.Subject(moment, LAT, LON, timezone=TZ), config=config)
     _check_applying(result["natal_cross_aspects"], "return_object", moving, natal, full=not compact)
+
+
+# --- movement beside applying, and what Exact means for applying ---
+
+MOVEMENTS = {"Applicative", "Separative", "Exact"}
+
+
+def _direction_outputs():
+    t2n_kw = dict(natal_date_time=BIRTH, natal_latitude=str(LAT), natal_longitude=str(LON),
+                  timezone=TZ, transit_date_time=ON, **QUIET)
+    full_t2n = s.generate_transit_to_natal(**t2n_kw, aspect_priority="all")
+    return {
+        "compact solar": s.generate_compact_solar_return_chart(**KW, return_year=2026, **QUIET)["natal_cross_aspects"],
+        "compact lunar": generate_compact_lunar_return_chart(**KW, return_year=2026, return_month=11, **QUIET)["natal_cross_aspects"],
+        "compact progressed": s.generate_compact_progressed_chart(**KW, progression_date_time=ON, **QUIET)["natal_cross_aspects"],
+        "compact t2n": s.generate_compact_transit_to_natal(**t2n_kw, include_interpretations=False)["transit_to_natal_aspects"],
+        "full solar": s.generate_solar_return_chart(**KW, return_year=2026, **QUIET)["natal_cross_aspects"],
+        "full lunar": generate_lunar_return_chart(**KW, return_year=2026, return_month=11, **QUIET)["natal_cross_aspects"],
+        "full progressed": s.generate_progressed_chart(**KW, progression_date_time=ON, **QUIET)["natal_cross_aspects"],
+        "full t2n": full_t2n["transit_to_natal_aspects"],
+    }
+
+
+def test_every_output_with_applying_has_movement():
+    exact_seen = 0
+    for name, entries in _direction_outputs().items():
+        assert entries, name
+        for e in entries:
+            assert e["movement"] in MOVEMENTS, (name, e)
+            assert isinstance(e["applying"], bool), (name, e)
+            if e["movement"] == "Exact":
+                exact_seen += 1
+            else:
+                assert e["applying"] == (e["movement"] == "Applicative"), (name, e)
+    assert exact_seen
+
+
+def test_exact_means_within_exact_orb_and_applying_says_which_side():
+    """Within the 0.3° exact orb movement is "Exact"; applying stays a bool:
+    true while the aspect is still closing (perfecting), false just past."""
+    sides = set()
+    for name, entries in _direction_outputs().items():
+        for e in entries:
+            if e["movement"] == "Exact":
+                assert abs(e["orb"]) <= 0.3 + 1e-9, (name, e)
+                sides.add(e["applying"])
+    assert sides == {True, False}
