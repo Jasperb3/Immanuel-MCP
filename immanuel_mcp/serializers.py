@@ -354,6 +354,8 @@ class CompactJSONSerializer(ToJSON):
                                             'angle': aspect.get('aspect'),
                                             'object1': active_name,
                                             'object2': passive_name,
+                                            # Signed deviation from exact; made
+                                            # absolute below, after dedupe.
                                             'orb': aspect.get('difference', {}).get('raw'),
                                             'active': active_index,
                                             'passive': passive_index,
@@ -381,6 +383,14 @@ class CompactJSONSerializer(ToJSON):
                     if aspect_key not in seen_aspects:
                         seen_aspects.add(aspect_key)
                         deduplicated_aspects.append(aspect)
+
+                # Report the orb as an absolute deviation from exact, like the
+                # full tools. Its sign is only the side of exact, not whether
+                # the aspect applies. The dedupe key above keeps the sign, so
+                # two synastry aspects with equal, opposite orbs both survive.
+                for aspect in deduplicated_aspects:
+                    if isinstance(aspect.get('orb'), (int, float)):
+                        aspect['orb'] = abs(aspect['orb'])
 
                 compact_chart['aspects'] = deduplicated_aspects
 
